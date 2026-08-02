@@ -1,58 +1,141 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# 🇸🇻 Catálogo Turístico de El Salvador — Laravel MVC
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplicación web desarrollada en **Laravel** que permite explorar destinos turísticos de El Salvador, ver el detalle de cada uno y enviar un formulario de contacto solicitando más información.
 
-## About Laravel
+Este proyecto fue construido con fines educativos para demostrar la implementación del **patrón arquitectónico MVC (Modelo-Vista-Controlador)**, usando un archivo JSON como fuente de datos en lugar de una base de datos tradicional.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🐳 Instalación y ejecución (con Docker)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Este proyecto está **dockerizado**, por lo que no necesitas instalar PHP, Composer ni un servidor web en tu máquina — solo necesitas tener [Docker](https://www.docker.com/products/docker-desktop/) instalado y corriendo.
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### 1. Clonar el repositorio
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/KenOO2/Koodigo_Tarea_Laravel.git
+cd Koodigo_Tarea_Laravel
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Levantar los contenedores
 
-## Contributing
+```bash
+docker-compose build
+docker-compose up -d
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Esto construye e inicia dos contenedores:
+- **app**: PHP 8.3 + Composer, donde corre la aplicación Laravel.
+- **webserver**: Nginx, que sirve la aplicación en el puerto `8080`.
 
-## Code of Conduct
+### 3. Configurar el entorno de Laravel
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Si es la primera vez que levantas el proyecto y la carpeta `src/.env` no existe:
 
-## Security Vulnerabilities
+```bash
+docker-compose exec app cp .env.example .env
+docker-compose exec app php artisan key:generate
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### 4. Ajustar permisos (si es necesario)
 
-## License
+En algunos sistemas (especialmente Windows con Docker Desktop), es necesario dar permisos de escritura a Laravel:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+docker-compose exec app chmod -R 775 storage bootstrap/cache
+docker-compose exec app chown -R www-data:www-data storage bootstrap/cache
+```
+
+### 5. Acceder a la aplicación
+
+Abre tu navegador en:
+
+```
+http://localhost:8080
+```
+
+---
+
+## 🧩 Flujo MVC implementado
+
+Este proyecto sigue el ciclo de vida estándar de una petición HTTP en Laravel:
+
+```
+Usuario solicita una URL
+        ↓
+routes/web.php  →  decide qué controlador atiende la petición
+        ↓
+Controlador  →  solicita los datos al Modelo
+        ↓
+Modelo (app/Models/Lugar.php)  →  lee y transforma storage/app/data/lugares.json
+        ↓
+Controlador  →  envía los datos a una Vista
+        ↓
+Vista (Blade)  →  genera el HTML final
+        ↓
+Respuesta HTML enviada al navegador
+```
+
+### 🗂️ Componentes por capa
+
+**Modelo — `app/Models/Lugar.php`**
+Clase encargada de leer el archivo `storage/app/data/lugares.json` y transformarlo en arrays de PHP. Expone dos métodos:
+- `Lugar::todos()` — obtiene la lista completa de lugares turísticos.
+- `Lugar::buscarPorId($id)` — busca un lugar específico por su identificador.
+
+**Rutas — `routes/web.php`**
+
+| Método | URI | Acción |
+|---|---|---|
+| GET | `/lugares` | Lista todos los lugares turísticos |
+| GET | `/lugares/{id}` | Muestra el detalle de un lugar específico |
+| GET | `/contacto` | Muestra el formulario de contacto |
+| POST | `/contacto` | Procesa el envío del formulario |
+
+**Controladores**
+- `app/Http/Controllers/LugarController.php` — coordina el listado (`index`) y detalle (`show`) de lugares, obteniendo los datos del Modelo y entregándolos a la Vista correspondiente.
+- `app/Http/Controllers/ContactoController.php` — muestra el formulario (`create`) y valida/procesa su envío (`store`), usando las reglas de validación de Laravel.
+
+**Vistas — `resources/views/`**
+- `layouts/app.blade.php` — plantilla base compartida por toda la aplicación.
+- `lugares/index.blade.php` — listado de destinos turísticos.
+- `lugares/show.blade.php` — detalle de un destino específico.
+- `contacto/create.blade.php` — formulario de contacto, con manejo de errores de validación y mensaje de confirmación.
+
+**Fuente de datos — `storage/app/data/lugares.json`**
+Archivo JSON con datos de prueba de 5 destinos turísticos reales de El Salvador, cada uno con título, departamento, categoría, precio de entrada, descripción y horario.
+
+---
+
+## 📸 Capturas de pantalla
+
+### Listado de lugares turísticos
+![Listado de lugares](docs/screenshots/01-Listado-lugares.png)
+
+### Detalle de un lugar turístico
+![Detalle de lugar](docs/screenshots/02-Detalle-lugar.png)
+
+### Formulario de contacto enviado con éxito
+![Confirmación de contacto](docs/screenshots/03-Frmulario-contacto.png)
+
+---
+
+## 🛠️ Tecnologías utilizadas
+
+- **Laravel 13** (PHP 8.3)
+- **Docker & Docker Compose**
+- **Nginx** como servidor web
+- **Blade** como motor de plantillas
+- Archivos **JSON** como fuente de datos
+
+---
+
+👤 Autor
+
+Kevin Ortez
+
+Proyecto desarrollado como tarea evaluada para la academia Kodigo, sobre el patrón arquitectónico MVC en Laravel.
+
+🤖 Nota sobre el uso de IA
+
+Para el desarrollo de este proyecto se utilizó Claude AI (Anthropic) como agente de asistencia y guía pedagógica: se empleó para explicar los conceptos de MVC, enrutamiento, controladores y modelos en Laravel, así como para generar y depurar el código paso a paso, incluyendo la configuración del entorno con Docker. Todo el código fue implementado, ejecutado, probado y comprendido por el autor durante el proceso.
